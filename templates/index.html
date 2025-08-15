@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Comparateur d'images</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Styles Globaux --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #e0f7fa, #b2ebf2);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            color: #00796b;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+        }
+
+        form {
+            background: #ffffffdd;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            max-width: 550px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        form:hover { transform: scale(1.02); }
+
+        input[type="file"] {
+            width: 80%;
+            padding: 12px;
+            border: 2px dashed #4dd0e1;
+            border-radius: 15px;
+            background-color: #e0f7fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        input[type="file"]:hover {
+            background-color: #b2ebf2;
+            border-color: #00acc1;
+        }
+
+        button {
+            background: linear-gradient(90deg, #26c6da, #00acc1);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 35px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background: linear-gradient(90deg, #00acc1, #00838f);
+        }
+
+        #result {
+            margin-top: 30px;
+            background: #ffffffdd;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            font-size: 1.2em;
+            text-align: center;
+            max-width: 650px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        #images {
+            display: flex;
+            gap: 25px;
+            margin-top: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        #images img {
+            max-width: 260px;
+            border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        #images img:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        /* --- Animation chargement --- */
+        .loading {
+            font-size: 1.2em;
+            color: #00796b;
+            font-weight: 600;
+            animation: blink 1s linear infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🖼 Comparateur d'images</h1>
+
+    <form id="compareForm">
+        <input type="file" name="image1" accept="image/*" required>
+        <input type="file" name="image2" accept="image/*" required>
+        <button type="submit">🔍 Comparer</button>
+    </form>
+
+    <div id="result" style="display:none;"></div>
+    <div id="images"></div>
+
+    <script>
+        const form = document.getElementById('compareForm');
+        const resultDiv = document.getElementById('result');
+        const imagesDiv = document.getElementById('images');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = "<span class='loading'>⏳ Analyse en cours...</span>";
+            imagesDiv.innerHTML = '';
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch('/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error("Erreur serveur : " + response.status);
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.innerHTML = "❌ " + data.error;
+                } else {
+                    const couleur = data.meme_personne ? "#2e7d32" : "#c62828";
+                    resultDiv.innerHTML = `
+                        ✅ <b>Pixel identique :</b> ${data.pixel_identique}<br>
+                        🧍 <b>Même personne :</b> <span style="color:${couleur}">${data.meme_personne}</span><br>
+                        📊 <b>Score de similarité :</b> ${data.score_similarite}%
+                    `;
+                    imagesDiv.innerHTML = `
+                        <img src="data:image/jpeg;base64,${data.img1}" alt="Image 1">
+                        <img src="data:image/jpeg;base64,${data.img2}" alt="Image 2">
+                    `;
+                }
+            } catch(err) {
+                resultDiv.innerHTML = "⚠️ " + err.message;
+            }
+        });
+    </script>
+</body>
+</html>
